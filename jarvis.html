@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<title>JARVIS — AI Assistant</title>
+<style>
+  :root{
+    --fg:#f5f5f5;
+    --accent:#3b82f6;
+    --card:#0f1426;
+    --border:#2a3550;
+    --white:#ffffff;
+    --shadow:0 10px 30px rgba(0,0,0,.35);
+  }
+  html,body{height:100%}
+  body{
+    margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+    color: var(--fg); font-weight: 700;
+    display:flex; flex-direction:column; height:100vh; overflow:hidden;
+    /* RGB animated background */
+    background: linear-gradient(120deg,#000000,#ff0099,#ffee00,#7e22ce,#1d4ed8,#ef4444);
+    background-size: 200% 200%;
+    animation: rgbFlow 14s ease infinite;
+  }
+  @keyframes rgbFlow{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+
+  /* Floating particles */
+  .particles{position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden}
+  .dot{
+    position:absolute; width:6px; height:6px; border-radius:50%;
+    background: radial-gradient(circle, rgba(255,255,255,.9) 0%, rgba(255,255,255,.1) 70%, transparent 71%);
+    filter: blur(0.3px); opacity:.6; animation: float 12s linear infinite;
+  }
+  @keyframes float{
+    0%{transform: translateY(110vh) translateX(0)}
+    100%{transform: translateY(-10vh) translateX(20vw)}
+  }
+
+  header{
+    position:relative; z-index:2;
+    display:flex; align-items:center; justify-content:center; gap:.75rem;
+    padding:14px 16px; background:rgba(0,0,0,.35); border-bottom:1px solid rgba(255,255,255,.08);
+    box-shadow: var(--shadow);
+  }
+  /* Animated JARVIS logo */
+  .logo{
+    font-size: 2rem; letter-spacing: .2rem; font-weight: 900;
+    background: linear-gradient(90deg,#60a5fa,#a78bfa,#f472b6,#facc15,#34d399,#60a5fa);
+    background-size: 300% 100%; -webkit-background-clip: text; background-clip:text; color: transparent;
+    animation: hue 6s linear infinite;
+    text-shadow: 0 0 10px rgba(59,130,246,.45), 0 0 22px rgba(59,130,246,.35);
+  }
+  @keyframes hue{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+
+  #aboutBtn{
+    position:absolute; left:12px; top:12px; z-index:3;
+    background: linear-gradient(180deg,#3b82f6,#1e40af);
+    border:none; color:white; padding:.45rem .75rem; border-radius:.6rem; cursor:pointer; font-weight:800;
+    box-shadow: var(--shadow);
+  }
+
+  main{
+    z-index:1;
+    flex:1; overflow:auto; padding:16px; display:flex; flex-direction:column; gap:12px;
+  }
+
+  .bubble{
+    max-width: 78%;
+    padding: 12px 14px; border-radius: 16px; line-height: 1.5; white-space: pre-wrap; position: relative;
+    backdrop-filter: blur(6px);
+    border:1px solid rgba(255,255,255,.12);
+    box-shadow: 0 10px 24px rgba(0,0,0,.35);
+  }
+  .user{
+    align-self:flex-end; color:#111; background: rgba(255,255,255,.95);
+    border-bottom-right-radius: 6px;
+    box-shadow: 0 0 14px rgba(255,255,255,.45), 0 0 32px rgba(255,255,255,.25);
+  }
+  .bot{
+    align-self:flex-start; color: var(--accent);
+    background: linear-gradient(180deg, rgba(14,20,40,.9), rgba(9,14,26,.85));
+    border-bottom-left-radius: 6px;
+    /* Rainbow glow for bot */
+    box-shadow: 0 0 16px rgba(59,130,246,.5), 0 0 30px rgba(168,85,247,.35), inset 0 0 18px rgba(59,130,246,.1);
+  }
+
+  /* Typing indicator & emoji speaker */
+  .typing{
+    display:flex; align-items:center; gap:.6rem;
+    align-self:flex-start; color:#cbd5e1;
+    background: rgba(0,0,0,.45); border-radius: 14px; padding: 10px 12px; border:1px solid rgba(255,255,255,.1);
+    box-shadow: 0 0 18px rgba(59,130,246,.3);
+  }
+  .speak-emoji{
+    font-size: 20px; animation: throb 1.2s ease-in-out infinite;
+    text-shadow: 0 0 12px rgba(255,255,255,.8);
+  }
+  @keyframes throb{0%{transform:scale(1)}50%{transform:scale(1.25)}100%{transform:scale(1)}}
+  .dots{display:flex; gap:6px}
+  .dot{width:6px;height:6px;border-radius:50%;background:#cbd5e1;opacity:.25;animation:blink 1.2s infinite}
+  .dot:nth-child(2){animation-delay:.2s}.dot:nth-child(3){animation-delay:.4s}
+  @keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
+
+  form{
+    display:flex; gap:.6rem; padding:10px; background:rgba(0,0,0,.35); border-top:1px solid rgba(255,255,255,.08);
+  }
+  form input{
+    flex:1; padding:.9rem 1rem; border-radius:.9rem; border:1px solid var(--border);
+    background:#0b1225; color:var(--white); font-weight:800; outline:none;
+    box-shadow: inset 0 0 18px rgba(59,130,246,.08);
+  }
+  form button{
+    background: linear-gradient(180deg,#3b82f6,#1e40af);
+    color:white; border:none; border-radius:.9rem; padding:0 1.2rem; cursor:pointer; font-weight:900; letter-spacing:.5px;
+    box-shadow: 0 10px 24px rgba(0,0,0,.35), 0 0 18px rgba(59,130,246,.45);
+  }
+
+  footer{
+    z-index:1;
+    padding:8px; text-align:center; font-size:.9rem; background:rgba(0,0,0,.35); border-top:1px solid rgba(255,255,255,.08)
+  }
+
+  /* Popups: settings + about (hidden by default) */
+  .popup{
+    position: fixed; z-index: 9999; left: 50%; top: 64px; transform: translateX(-50%) translateY(-20px);
+    min-width: min(520px, 92vw);
+    background: #11172b; border:1px solid rgba(255,255,255,.16); border-radius: 14px; box-shadow: var(--shadow);
+    padding: 16px; color: var(--fg); display:none; opacity:0; transition: transform .28s ease, opacity .28s ease;
+  }
+  .popup.show{display:block; opacity:1; transform: translateX(-50%) translateY(0)}
+  .popup h3{margin:0 0 .75rem 0}
+  .popup label{display:block; font-size:.9rem; margin:.25rem 0 .25rem; opacity:.9}
+  .popup input[type="text"], .popup input[type="password"]{
+    width:100%; padding:.65rem .75rem; border-radius:.6rem; border:1px solid #2a3550; background:#0b1225; color:#e5edff; font-weight:700;
+  }
+  .popup .row{display:flex; gap:.6rem; flex-wrap:wrap}
+  .popup button{
+    margin-top:.75rem; background: linear-gradient(180deg,#22c55e,#15803d); border:none; color:white; padding:.5rem .8rem;
+    border-radius:.6rem; cursor:pointer; font-weight:900;
+  }
+
+  .gallery{display:flex; gap:10px; flex-wrap:wrap; margin-top:6px}
+  .gallery img{max-width:220px; border-radius:12px; border:1px solid rgba(255,255,255,.12); box-shadow: 0 10px 24px rgba(0,0,0,.35)}
+</style>
+</head>
+<body>
+  <!-- Floating particles -->
+  <div class="particles" id="particles"></div>
+
+  <header>
+    <button id="aboutBtn">About</button>
+    <div class="logo">JARVIS</div>
+  </header>
+
+  <main id="chat"></main>
+
+  <!-- Hidden Settings (opens with /settings) -->
+  <div id="settings" class="popup" aria-modal="true">
+    <h3>Settings</h3>
+    <div class="row">
+      <div style="flex:1">
+        <label>OpenAI API Key</label>
+        <input type="password" id="apiKey" placeholder="sk-..." />
+      </div>
+      <div style="flex:1">
+        <label>Google API Key</label>
+        <input type="text" id="googleKey" placeholder="AIza..." />
+      </div>
+    </div>
+    <div class="row">
+      <div style="flex:1">
+        <label>Search Engine ID (cx)</label>
+        <input type="text" id="searchCx" placeholder="xxxx:yyy" />
+      </div>
+      <div style="flex:1; display:flex; align-items:flex-end">
+        <label style="display:flex; gap:.5rem; align-items:center; margin:0">
+          <input type="checkbox" id="useGoogle" />
+          Use Google for answers (optional)
+        </label>
+      </div>
+    </div>
+    <button id="saveSettings">Save Keys</button>
+  </div>
+
+  <!-- About Popup -->
+  <div id="aboutPopup" class="popup" role="dialog" aria-modal="true">
+    <h3>About JARVIS</h3>
+    <p><b>Name:</b> JARVIS — General Business Chatbot</p>
+    <p><b>Creators:</b> Abhiraj Thakur &amp; Selva Ganesh</p>
+    <p><b>School:</b> Mira Model School, Janakpuri, New Delhi</p>
+    <p><b>Created on:</b> 8th September 2025</p>
+    <p><b>Note:</b> If someone mentions “Arul”, JARVIS refers to him as <i>“Noob Arul”</i> (he was part of the crew).</p>
+    <button id="closeAbout">Close</button>
+  </div>
+
+  <form id="composer">
+    <input id="userInput" placeholder="Type a message…  (/settings, /image &lt;prompt&gt;, /about, /clear)" autocomplete="off" />
+    <button type="submit">Send</button>
+  </form>
+
+  <footer>© <span id="year"></span> — Built by Abhiraj Thakur &amp; Selva Ganesh</footer>
+
+  <!-- Tiny sci-fi beep as inline Base64 (plays once per bot message start) -->
+  <audio id="beep" preload="auto">
+    <source src="data:audio/wav;base64,UklGRoAAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABYAZGF0YQAAAAAAgP8A/P//gP8A////gP8A/P//gP8A////gP8A/P//gP8A" type="audio/wav">
+  </audio>
+
+<script>
+/* =========================
+   HARD-CODED DEFAULT KEYS
+   (also saved to localStorage; auto-expire in 30 days)
+========================= */
+const DEFAULT_KEYS = {
+  apiKey: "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",
+  googleKey: "AIzaSyDuDFh1bSKC4uJA3_RatjoxdSH1A9rvCfw",
+  searchCx: "019192f01722146cd",
+  useGoogle: false,
+};
+const KEY_STORAGE = "jarvisKeys.v1";
+const CHAT_STORAGE = "jarvisChat.v1";
+const EXPIRY_MS = 30*24*60*60*1000; // 30 days
+
+/* =========================
+   PARTICLES
+========================= */
+(function spawnParticles(){
+  const p = document.getElementById('particles');
+  for (let i=0;i<60;i++){
+    const d=document.createElement('div'); d.className='dot';
+    d.style.left=Math.random()*100+'%';
+    d.style.animationDuration=(10+Math.random()*14)+'s';
+    d.style.animationDelay=(-Math.random()*24)+'s';
+    d.style.opacity=(.25+.6*Math.random());
+    p.appendChild(d);
+  }
+})();
+
+/* =========================
+   EMOJI LIST (100+)
+========================= */
+const EMOJIS = ["😀","😁","😂","🤣","😃","😄","😅","😆","😉","😊","😋","😎","😍","😘","😗","😙","😚","🙂","🤗","🤔","😐","😑","😶","🙄","😏","😣","😥","😮","🤐","😯","😪","😫","😴","😌","😛","😜","😝","🤤","😒","😓","😔","😕","🙃","🤑","😲","☹️","🙁","😖","😞","😟","😤","😢","😭","😦","😧","😨","😩","😬","😰","😱","😳","😵","😡","😠","🤡","🤠","😇","🤓","😈","👿","👹","👺","💀","👻","👽","🤖","🎃","😺","😸","😹","😻","😼","😽","🙀","😿","😾","🙈","🙉","🙊","💩","🔥","🌈","⭐","⚡","🎉","💯","👋","🙏","✨","🪄","🛰️","🧠","🛠️","🧩","🧪","📡","🧲","💡","🧯","🧬","🧷","🔧","🔭","🧨","🪐","🌌","🚀","🛸","🕹️","🎧","🎛️"];
+
+/* =========================
+   STATE (chat + keys)
+========================= */
+let state = { messages: [], savedAt: Date.now() };
+let keys = null;
+
+function nowISTString(){
+  try{
+    return new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+" IST";
+  }catch{ return new Date().toString(); }
+}
+
+function loadKeys(){
+  const raw = localStorage.getItem(KEY_STORAGE);
+  if(raw){
+    const k = JSON.parse(raw);
+    if(Date.now() - (k.savedAt||0) > EXPIRY_MS){
+      localStorage.removeItem(KEY_STORAGE);
+      return saveKeys(DEFAULT_KEYS);
+    }
+    keys = k;
+  }else{
+    saveKeys(DEFAULT_KEYS);
+  }
+  // populate inputs
+  document.getElementById('apiKey').value = keys.apiKey||"";
+  document.getElementById('googleKey').value = keys.googleKey||"";
+  document.getElementById('searchCx').value = keys.searchCx||"";
+  document.getElementById('useGoogle').checked = !!keys.useGoogle;
+}
+
+function saveKeys(obj){
+  keys = {...DEFAULT_KEYS, ...(obj||{}), savedAt: Date.now()};
+  localStorage.setItem(KEY_STORAGE, JSON.stringify(keys));
+  return keys;
+}
+
+function loadChat(){
+  const raw = localStorage.getItem(CHAT_STORAGE);
+  if(raw){
+    const s = JSON.parse(raw);
+    if(Date.now() - (s.savedAt||0) > EXPIRY_MS){
+      localStorage.removeItem(CHAT_STORAGE);
+      state = {messages:[], savedAt: Date.now()};
+    }else{
+      state = s;
+    }
+  }
+  renderAll();
+}
+
+function saveChat(){
+  state.savedAt = Date.now();
+  localStorage.setItem(CHAT_STORAGE, JSON.stringify(state));
+}
+
+/* =========================
+   UI HELPERS
+========================= */
+const chatEl = document.getElementById('chat');
+const inputEl = document.getElementById('userInput');
+const beep = document.getElementById('beep');
+
+function addBubble(role, html, isHTML=false){
+  const b = document.createElement('div');
+  b.className = 'bubble ' + (role==='user'?'user':'bot');
+  if(isHTML) b.innerHTML = html; else b.textContent = html;
+  chatEl.appendChild(b);
+  chatEl.scrollTop = chatEl.scrollHeight;
+  return b;
+}
+
+function addTyping(){
+  const wrap = document.createElement('div');
+  wrap.className = 'typing';
+  const e = document.createElement('span');
+  e.className = 'speak-emoji';
+  e.textContent = EMOJIS[Math.floor(Math.random()*EMOJIS.length)];
+  const dots = document.createElement('div');
+  dots.className='dots';
+  dots.innerHTML = '<div class="dot"></div><div class="dot"></div><div class="dot"></div>';
+  wrap.appendChild(e); wrap.appendChild(dots);
+  chatEl.appendChild(wrap);
+  chatEl.scrollTop = chatEl.scrollHeight;
+  try{ beep.currentTime=0; beep.play().catch(()=>{});}catch{}
+  return wrap;
+}
+
+/* typing animation for bot text */
+async function typeInto(bubble, text){
+  return new Promise(resolve=>{
+    let i=0;
+    const id = setInterval(()=>{
+      bubble.textContent = text.slice(0, i++);
+      if(i>text.length){ clearInterval(id); resolve(); }
+      chatEl.scrollTop = chatEl.scrollHeight;
+    }, 22);
+  });
+}
+
+/* =========================
+   RENDER HISTORY
+========================= */
+async function renderAll(){
+  chatEl.innerHTML = '';
+  for(const m of state.messages){
+    if(m.type==='image'){
+      const b = addBubble('bot','');
+      const g = document.createElement('div'); g.className='gallery';
+      (m.images||[]).forEach(src=>{
+        const img = document.createElement('img');
+        img.src = src; g.appendChild(img);
+      });
+      b.appendChild(g);
+    }else{
+      addBubble(m.role, m.content, false);
+    }
+  }
+  chatEl.scrollTop = chatEl.scrollHeight;
+}
+
+/* =========================
+   OPENAI + (Optional) GOOGLE
+========================= */
+async function googleSnippets(q){
+  if(!keys.useGoogle) return '';
+  if(!keys.googleKey || !keys.searchCx) return '';
+  try{
+    const url = `https://www.googleapis.com/customsearch/v1?key=${encodeURIComponent(keys.googleKey)}&cx=${encodeURIComponent(keys.searchCx)}&q=${encodeURIComponent(q)}`;
+    const r = await fetch(url);
+    const j = await r.json();
+    if(!j.items) return '';
+    return '\nSearch snippets:\n' + j.items.slice(0,3).map(it=>`- ${it.title}: ${it.snippet}`).join('\n');
+  }catch{ return ''; }
+}
+
+async function askOpenAI(userText){
+  const sys = [
+    `You are JARVIS, a friendly, human-like, senior software engineer and business analyst.`,
+    `Speak clearly with structured, actionable responses. Use simple vocabulary when useful, but stay concise.`,
+    'Use real world examples to answer the questions the age group is 11-25 years',
+    `Creators: Abhiraj Thakur & Selva Ganesh. School: Mira Model School, Janakpuri, New Delhi. Created: 8 Sep 2025.`,
+    `If the user mentions "Arul" (any case), refer to him as "Noob Arul".`,
+    `Current date/time (IST): ${nowISTString()}. Always use this to avoid wrong years.`,
+  ].join('\n');
+
+  const supplement = await googleSnippets(userText);
+
+  const body = {
+    model: "gpt-4o-mini",
+    messages: [
+      {role:"system", content: sys + supplement},
+      ...state.messages.slice(-8).map(m => ({role: m.role, content: (m.content||'')})),
+      {role:"user", content: userText}
+    ],
+    temperature: 0.4,
+    max_tokens: 850,
+  };
+
+  const resp = await fetch("https://api.openai.com/v1/chat/completions", {
+    method:"POST",
+    headers:{ "Content-Type":"application/json", "Authorization":"Bearer "+keys.apiKey },
+    body: JSON.stringify(body)
+  });
+  const data = await resp.json();
+  if(!data.choices?.length) throw new Error("No response from model");
+  return data.choices[0].message.content.trim();
+}
+
+async function generateImages(prompt){
+  const body = {
+    model: "gpt-image-1",
+    prompt,
+    n: 3,
+    size: "512x512"
+  };
+  const resp = await fetch("https://api.openai.com/v1/images/generations", {
+    method:"POST",
+    headers:{ "Content-Type":"application/json", "Authorization":"Bearer "+keys.apiKey },
+    body: JSON.stringify(body)
+  });
+  const data = await resp.json();
+  if(!data.data?.length) throw new Error("Image generation failed");
+  // Support either url or b64_json
+  const urls = data.data.map(d=>{
+    if(d.url) return d.url;
+    if(d.b64_json) return "data:image/png;base64,"+d.b64_json;
+    return null;
+  }).filter(Boolean);
+  return urls;
+}
+
+/* =========================
+   COMMANDS + SEND
+========================= */
+document.getElementById('composer').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  let text = inputEl.value.trim();
+  if(!text) return;
+
+  // Shortcuts
+  if(text.toLowerCase()==='/settings'){ openSettings(); return; }
+  if(text.toLowerCase()==='/about'){ openAbout(); return; }
+  if(text.toLowerCase()==='/clear'){ state.messages=[]; saveChat(); renderAll(); return; }
+
+  // Show user bubble
+  state.messages.push({role:'user', type:'text', content:text});
+  addBubble('user', text);
+  inputEl.value = '';
+  saveChat();
+
+  // Ensure keys
+  if(!keys?.apiKey){ openSettings(); return; }
+
+  // /image command (always 3)
+  if(text.toLowerCase().startsWith('/image')){
+    const prompt = text.slice(6).trim();
+    const typing = addTyping();
+    try{
+      if(!prompt){ throw new Error('Please provide a prompt after /image'); }
+      const images = await generateImages(prompt);
+      typing.remove();
+
+      // render gallery bubble
+      const holder = addBubble('bot', '');
+      const gallery = document.createElement('div'); gallery.className='gallery';
+      images.forEach(src=>{
+        const img = document.createElement('img'); img.src = src; gallery.appendChild(img);
+      });
+      holder.appendChild(gallery);
+
+      state.messages.push({role:'assistant', type:'image', images});
+      saveChat();
+    }catch(err){
+      typing.remove();
+      const b = addBubble('bot', '⚠️ '+err.message);
+      state.messages.push({role:'assistant', type:'text', content: b.textContent});
+      saveChat();
+    }
+    return;
+  }
+
+  // Normal chat
+  const typing = addTyping();
+  try{
+    // Apply "Arul" rewrite hint for safety in context (not altering user visible text)
+    if(/arul/i.test(text)) text += "\n\n(Notes: The person 'Arul' is referred to as 'Noob Arul'.)";
+
+    const reply = await askOpenAI(text);
+    typing.remove();
+    const bubble = addBubble('bot', '');
+    await typeInto(bubble, reply);
+
+    state.messages.push({role:'assistant', type:'text', content: reply});
+    saveChat();
+  }catch(err){
+    typing.remove();
+    const b = addBubble('bot', '⚠️ '+err.message);
+    state.messages.push({role:'assistant', type:'text', content: b.textContent});
+    saveChat();
+  }
+});
+
+/* =========================
+   SETTINGS + ABOUT POPUPS
+========================= */
+const settingsEl = document.getElementById('settings');
+const aboutEl = document.getElementById('aboutPopup');
+
+function openSettings(){ settingsEl.classList.add('show'); settingsEl.style.display='block'; }
+function closeSettings(){ settingsEl.classList.remove('show'); setTimeout(()=>settingsEl.style.display='none', 280); }
+function openAbout(){ aboutEl.classList.add('show'); aboutEl.style.display='block'; }
+function closeAbout(){ aboutEl.classList.remove('show'); setTimeout(()=>aboutEl.style.display='none', 280); }
+
+document.getElementById('aboutBtn').addEventListener('click', openAbout);
+document.getElementById('closeAbout').addEventListener('click', closeAbout);
+
+document.getElementById('saveSettings').addEventListener('click', ()=>{
+  const obj = {
+    apiKey: document.getElementById('apiKey').value.trim(),
+    googleKey: document.getElementById('googleKey').value.trim(),
+    searchCx: document.getElementById('searchCx').value.trim(),
+    useGoogle: document.getElementById('useGoogle').checked
+  };
+  saveKeys(obj);
+  closeSettings();
+  // Confirm
+  state.messages.push({role:'assistant', type:'text', content:'Settings saved. Keys are stored locally and auto-expire in 30 days.'});
+  saveChat();
+  addBubble('bot', 'Settings saved. Keys are stored locally and auto-expire in 30 days.');
+});
+
+/* =========================
+   INIT
+========================= */
+window.addEventListener('load', ()=>{
+  document.getElementById('year').textContent = new Date().getFullYear();
+  loadKeys();
+  loadChat();
+
+  // Welcome only if new
+  if(!state.messages.length){
+    const msg = "Hello, I’m JARVIS. Ask me anything.\n\nTips:\n• /settings to configure keys\n• /image <prompt> to generate 3 images\n• /about to see creators\n• /clear to reset chat";
+    state.messages.push({role:'assistant', type:'text', content: msg});
+    saveChat();
+    addBubble('bot',''); typeInto(chatEl.lastChild, msg);
+  }
+});
+
+/* Allow Esc to close popups */
+window.addEventListener('keydown', (e)=>{
+  if(e.key==='Escape'){ closeSettings(); closeAbout(); }
+});
+</script>
+</body>
+</html>
